@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Chiffrement de texte</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="intro">
+        <p class="eyebrow">Chiffrement local</p>
+        <h1>Chiffrement de texte</h1>
+        <p class="subtitle">
+          Protège un message avec une phrase de passe, directement dans ton navigateur.
+        </p>
+      </header>
+
+      <section class="panel" aria-label="Outil de chiffrement">
+        <label for="password">Phrase de passe</label>
+        <input
+          id="password"
+          type="password"
+          autocomplete="off"
+          placeholder="Saisis une phrase de passe longue"
+        >
+
+        <label for="input-text">Texte à traiter</label>
+        <textarea
+          id="input-text"
+          rows="7"
+          spellcheck="false"
+          placeholder="Écris ton texte ici ou colle un texte chiffré à déchiffrer"
+        ></textarea>
+
+        <div class="actions">
+          <button id="encrypt-button" class="primary" type="button">Chiffrer</button>
+          <button id="decrypt-button" type="button">Déchiffrer</button>
+          <button id="clear-button" class="subtle" type="button">Effacer</button>
+        </div>
+
+        <label for="output-text">Résultat</label>
+        <textarea
+          id="output-text"
+          rows="7"
+          readonly
+          spellcheck="false"
+          placeholder="Le résultat s'affichera ici"
+        ></textarea>
+
+        <div class="result-actions">
+          <p id="status" role="status" aria-live="polite">
+            Le texte et la phrase de passe restent dans ce navigateur.
+          </p>
+          <button id="copy-button" class="subtle" type="button" disabled>
+            Copier le résultat
+          </button>
+        </div>
+      </section>
+
+      <footer>
+        AES-GCM · PBKDF2-SHA-256 · Le mot de passe n'est jamais enregistré.
+      </footer>
+    </main>
+  </body>
+</html>

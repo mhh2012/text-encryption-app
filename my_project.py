@@ -5,18 +5,33 @@ import tkinter as tk
 from tkinter import ttk
 
 from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
-VERSION = b"v1"
+VERSION = b"v2"
+LEGACY_VERSION = b"v1"
 SALT_LENGTH = 16
 NONCE_LENGTH = 12
 TAG_LENGTH = 16
-ASSOCIATED_DATA = b"my-project:v1"
+PBKDF2_ITERATIONS = 600_000
 
-def derive_key(password, salt):
-    kdf = Scrypt(salt=salt, length=32, n=2**15, r=8, p=1)
-    return kdf.derive(password.encode("utf-8"))
+
+def derive_key(password, salt, version=VERSION):
+    password_bytes = password.encode("utf-8")
+    if version == LEGACY_VERSION:
+        kdf = Scrypt(salt=salt, length=32, n=2**15, r=8, p=1)
+    elif version == VERSION:
+        kdf = PBKDF2HMAC(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=salt,
+            iterations=PBKDF2_ITERATIONS,
+        )
+    else:
+        raise ValueError("Version de chiffrement inconnue.")
+    return kdf.derive(password_bytes)
 
 
 def encrypt_text(text, password):
@@ -25,9 +40,9 @@ def encrypt_text(text, password):
 
     salt = os.urandom(SALT_LENGTH)
     nonce = os.urandom(NONCE_LENGTH)
-    key = derive_key(password, salt)
+    key = derive_key(password, salt, VERSION)
     ciphertext = AESGCM(key).encrypt(
-        nonce, text.encode("utf-8"), ASSOCIATED_DATA
+        nonce, text.encode("utf-8"), b"my-project:" + VERSION
     )
     payload = VERSION + salt + nonce + ciphertext
     return base64.urlsafe_b64encode(payload).decode("ascii")
@@ -41,7 +56,8 @@ def decrypt_text(token, password):
         token.encode("ascii"), altchars=b"-_", validate=True
     )
     minimum_length = len(VERSION) + SALT_LENGTH + NONCE_LENGTH + TAG_LENGTH
-    if len(payload) < minimum_length or not payload.startswith(VERSION):
+    version = payload[: len(VERSION)]
+    if len(payload) < minimum_length or version not in (VERSION, LEGACY_VERSION):
         raise ValueError("Format de texte chiffré invalide.")
 
     offset = len(VERSION)
@@ -50,8 +66,10 @@ def decrypt_text(token, password):
     nonce = payload[offset : offset + NONCE_LENGTH]
     ciphertext = payload[offset + NONCE_LENGTH :]
 
-    key = derive_key(password, salt)
-    plaintext = AESGCM(key).decrypt(nonce, ciphertext, ASSOCIATED_DATA)
+    key = derive_key(password, salt, version)
+    plaintext = AESGCM(key).decrypt(
+        nonce, ciphertext, b"my-project:" + version
+    )
     return plaintext.decode("utf-8")
 
 
