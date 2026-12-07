@@ -165,3 +165,33 @@ export async function decryptText(token, password) {
     throw error;
   }
 }
+
+export async function deriveRoomAccessToken(password, roomId) {
+  const material = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const token = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        salt: encoder.encode(`my-project:room-access:v1:${roomId}`),
+        iterations: PBKDF2_ITERATIONS,
+        hash: "SHA-256",
+      },
+      material,
+      256,
+    ),
+  );
+  return Array.from(token, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function hashRoomAccessToken(accessToken) {
+  const hash = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", encoder.encode(accessToken)),
+  );
+  return Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}

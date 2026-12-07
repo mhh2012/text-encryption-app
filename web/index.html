@@ -4,64 +4,107 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
-    <title>Chiffrement de texte</title>
+    <title>Messagerie chiffrée</title>
     <link rel="stylesheet" href="./styles.css">
     <script type="module" src="./app.js"></script>
   </head>
   <body>
     <main class="page">
       <header class="intro">
-        <p class="eyebrow">Chiffrement local</p>
-        <h1>Chiffrement de texte</h1>
+        <p class="eyebrow">Chiffrement de bout en bout</p>
+        <h1>Messagerie chiffrée</h1>
         <p class="subtitle">
-          Protège un message avec une phrase de passe, directement dans ton navigateur.
+          Crée un salon et partage son code et sa phrase secrète avec les personnes invitées.
+          Le chiffrement et le déchiffrement se font dans ton navigateur.
         </p>
       </header>
 
-      <section class="panel" aria-label="Outil de chiffrement">
-        <label for="password">Phrase de passe</label>
-        <input
-          id="password"
-          type="password"
-          autocomplete="off"
-          placeholder="Saisis une phrase de passe longue"
-        >
+      <section id="setup-panel" class="panel" aria-labelledby="setup-title">
+        <h2 id="setup-title">1. Connecter Supabase</h2>
+        <p>
+          Supabase conserve les messages chiffrés ainsi que des métadonnées de salon.
+          Crée un projet, exécute
+          <a href="https://github.com/mhh2012/text-encryption-app/blob/main/supabase/schema.sql"
+            target="_blank" rel="noopener noreferrer">le script SQL de configuration</a>,
+          puis colle ici l’URL du projet et sa clé publishable.
+        </p>
+        <form id="settings-form">
+          <label for="supabase-url">URL du projet</label>
+          <input id="supabase-url" type="url" autocomplete="url"
+            placeholder="https://votre-projet.supabase.co" required>
 
-        <label for="input-text">Texte à traiter</label>
-        <textarea
-          id="input-text"
-          rows="7"
-          spellcheck="false"
-          placeholder="Écris ton texte ici ou colle un texte chiffré à déchiffrer"
-        ></textarea>
+          <label for="supabase-key">Clé publishable</label>
+          <input id="supabase-key" type="password" autocomplete="off"
+            placeholder="sb_publishable_…" required>
 
-        <div class="actions">
-          <button id="encrypt-button" class="primary" type="button">Chiffrer</button>
-          <button id="decrypt-button" type="button">Déchiffrer</button>
-          <button id="clear-button" class="subtle" type="button">Effacer</button>
-        </div>
-
-        <label for="output-text">Résultat</label>
-        <textarea
-          id="output-text"
-          rows="7"
-          readonly
-          spellcheck="false"
-          placeholder="Le résultat s'affichera ici"
-        ></textarea>
-
-        <div class="result-actions">
-          <p id="status" role="status" aria-live="polite">
-            Le texte et la phrase de passe restent dans ce navigateur.
+          <p class="notice">
+            N’utilise jamais une clé <code>secret</code> ou <code>service_role</code> ici.
+            La configuration est enregistrée dans ce navigateur.
           </p>
-          <button id="copy-button" class="subtle" type="button" disabled>
-            Copier le résultat
-          </button>
+          <div class="actions">
+            <button class="primary" type="submit">Enregistrer la configuration</button>
+          </div>
+          <p id="settings-status" class="status" role="status" aria-live="polite">
+            Configure Supabase pour activer les salons.
+          </p>
+        </form>
+      </section>
+
+      <section id="room-panel" class="panel" aria-labelledby="room-title">
+        <h2 id="room-title">2. Créer ou rejoindre un salon</h2>
+        <label for="display-name">Ton pseudo</label>
+        <input id="display-name" maxlength="32" autocomplete="nickname"
+          placeholder="Ex. Camille">
+
+        <label for="room-id">Code du salon <span class="optional">(vide pour en créer un)</span></label>
+        <input id="room-id" autocomplete="off" spellcheck="false"
+          placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+
+        <label for="room-passphrase">Phrase secrète du salon</label>
+        <input id="room-passphrase" type="password" autocomplete="new-password"
+          minlength="16" placeholder="Au moins 16 caractères">
+        <p class="notice">
+          Les participants doivent avoir le même projet Supabase, le code du salon et la
+          même phrase secrète. Partage la phrase par un canal séparé et sûr. Les diffusions
+          temps réel sont publiques pour toute personne connaissant le code; évite de publier
+          ce code.
+        </p>
+        <div class="actions">
+          <button id="create-room-button" class="primary" type="button">Créer un salon</button>
+          <button id="join-room-button" type="button">Rejoindre</button>
         </div>
+        <p id="room-status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="chat-panel" class="panel chat-panel" aria-labelledby="chat-title" hidden>
+        <div class="chat-heading">
+          <div>
+            <p class="eyebrow">Salon chiffré</p>
+            <h2 id="chat-title">Conversation</h2>
+            <p class="room-code">Code : <code id="active-room-id"></code></p>
+          </div>
+          <div class="chat-heading-actions">
+            <button id="copy-room-button" class="subtle" type="button">Copier le code</button>
+            <button id="leave-room-button" class="subtle" type="button">Quitter</button>
+          </div>
+        </div>
+
+        <div id="messages" class="messages" role="log" aria-live="polite"
+          aria-relevant="additions text" aria-label="Messages du salon"></div>
+        <p class="history-note">Les 100 messages les plus récents sont affichés.</p>
+        <p id="chat-status" class="status" role="status" aria-live="polite"></p>
+
+        <form id="message-form" class="message-form">
+          <label class="sr-only" for="message-input">Ton message</label>
+          <textarea id="message-input" rows="3" maxlength="4000"
+            placeholder="Écris un message…" required></textarea>
+          <button id="send-button" class="primary" type="submit">Envoyer</button>
+        </form>
       </section>
 
       <footer>
-        AES-GCM · PBKDF2-SHA-256 · Le mot de passe n'est jamais enregistré.
+        AES-GCM · PBKDF2-SHA-256 · Historique chiffré conservé dans Supabase.
+        Supabase voit les codes de salon, les horaires et les données chiffrées.
       </footer>
     </main>
   </body>

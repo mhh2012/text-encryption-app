@@ -8,7 +8,26 @@ Object.defineProperty(globalThis, "crypto", {
   configurable: true,
 });
 
-const { decryptText, encryptText } = await import("../web/crypto.mjs");
+const {
+  decryptText,
+  deriveRoomAccessToken,
+  encryptText,
+  hashRoomAccessToken,
+} = await import("../web/crypto.mjs");
+
+test("room access tokens are repeatable and unique to each room", async () => {
+  const first = await deriveRoomAccessToken("a long room passphrase", "room-a");
+  const sameRoom = await deriveRoomAccessToken("a long room passphrase", "room-a");
+  const otherRoom = await deriveRoomAccessToken("a long room passphrase", "room-b");
+
+  assert.equal(first, sameRoom);
+  assert.notEqual(first, otherRoom);
+  assert.match(first, /^[0-9a-f]{64}$/);
+
+  const hash = await hashRoomAccessToken(first);
+  assert.match(hash, /^[0-9a-f]{64}$/);
+  assert.notEqual(hash, first);
+});
 
 test("web encryption round-trips Unicode and empty text", async () => {
   const password = "a strong passphrase";
