@@ -11,7 +11,7 @@ d'être envoyés à Supabase.
 2. Dans l'éditeur SQL Supabase, exécute [`supabase/schema.sql`](./supabase/schema.sql).
 3. Vérifie que les canaux Realtime publics sont autorisés pour le projet.
 4. Ouvre l'application web, puis renseigne l'URL du projet et sa clé
-   **publishable**. Tous les participants doivent utiliser le même projet.
+   **publishable**  sb_publishable_p6SxHuGajPkwbSKq_5mQYw_WG00viUG. Tous les participants doivent utiliser le même projet.
 5. Choisis un pseudo et une phrase secrète d'au moins 16 caractères. Crée un
    salon, puis partage son code et sa phrase secrète séparément avec tes invités.
 
